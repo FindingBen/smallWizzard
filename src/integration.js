@@ -27,7 +27,8 @@ export function decodeState(state) {
 
 function assertSuccessfulResponse(response, operation) {
   if (!response.ok) {
-    throw new Error(`${operation} failed with HTTP ${response.status}.`);
+    let text = response.text()
+    throw new Error(`${operation} failed with HTTP ${response.status}.${text}`);
   }
 }
 
@@ -58,21 +59,25 @@ export function createCollaborationApi({
   return {
     async authorizeDocument({ documentName, token }) {
       const classId = parseDocumentName(documentName);
-
       if (typeof token !== 'string' || token.trim() === '') {
         throw new Error('A Bearer token is required.');
       }
+
+      console.log(token)
 
       const response = await fetchImpl(endpointFor(classId), {
         method: 'POST',
         headers: {
           accept: 'application/json',
+          'x-collaboration-service-key': serviceToken,
           authorization: `Bearer ${token}`,
         },
       });
-      assertSuccessfulResponse(response, 'Django authorization');
+      
+ 
 
       const body = await response.json();
+      console.log(body)
       if (
         body?.document_name !== documentName
         || typeof body.yjs_content_id !== 'string'

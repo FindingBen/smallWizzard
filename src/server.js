@@ -42,6 +42,7 @@ const server = new Server({
     }),
   ],
   onAuthenticate: ({ documentName, token }) => (
+    
     collaborationApi.authorizeDocument({ documentName, token })
   ),
 });
