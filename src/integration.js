@@ -25,10 +25,42 @@ export function decodeState(state) {
   return Buffer.from(state, 'base64');
 }
 
+export function parseAllowedOrigins(value) {
+  if (typeof value !== 'string') {
+    throw new Error('ALLOWED_ORIGINS is required.');
+  }
+
+  const origins = value.split(',').map((origin) => origin.trim()).filter(Boolean);
+  if (origins.length === 0) {
+    throw new Error('ALLOWED_ORIGINS must contain at least one origin.');
+  }
+
+  return new Set(origins.map((origin) => {
+    let url;
+    try {
+      url = new URL(origin);
+    } catch {
+      throw new Error(`ALLOWED_ORIGINS contains an invalid origin: ${origin}`);
+    }
+
+    if (
+      (url.protocol !== 'http:' && url.protocol !== 'https:')
+      || url.pathname !== '/'
+      || url.search !== ''
+      || url.hash !== ''
+      || url.username !== ''
+      || url.password !== ''
+    ) {
+      throw new Error(`ALLOWED_ORIGINS entries must be HTTP(S) origins without a path: ${origin}`);
+    }
+
+    return url.origin;
+  }));
+}
+
 function assertSuccessfulResponse(response, operation) {
   if (!response.ok) {
-    let text = response.text()
-    throw new Error(`${operation} failed with HTTP ${response.status}.${text}`);
+    throw new Error(`${operation} failed with HTTP ${response.status}.`);
   }
 }
 
@@ -63,8 +95,6 @@ export function createCollaborationApi({
         throw new Error('A Bearer token is required.');
       }
 
-      console.log(token)
-
       const response = await fetchImpl(endpointFor(classId), {
         method: 'POST',
         headers: {
@@ -73,11 +103,9 @@ export function createCollaborationApi({
           authorization: `Bearer ${token}`,
         },
       });
-      
- 
+      assertSuccessfulResponse(response, 'Django authorization');
 
       const body = await response.json();
-      console.log(body)
       if (
         body?.document_name !== documentName
         || typeof body.yjs_content_id !== 'string'

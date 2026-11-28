@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   createCollaborationApi,
   decodeState,
+  parseAllowedOrigins,
   parseDocumentName,
 } from '../src/integration.js';
 
@@ -21,6 +22,16 @@ test('decodes an empty or valid base64 Yjs state and rejects malformed data', ()
   assert.deepEqual(decodeState(''), Buffer.alloc(0));
   assert.deepEqual(decodeState(Buffer.from('yjs-state').toString('base64')), Buffer.from('yjs-state'));
   assert.throws(() => decodeState('not base64!'));
+});
+
+test('parses a comma-separated allowlist as normalized HTTP(S) origins', () => {
+  assert.deepEqual(
+    [...parseAllowedOrigins(' http://localhost:5173, https://editor.example.com/ ')],
+    ['http://localhost:5173', 'https://editor.example.com'],
+  );
+  assert.throws(() => parseAllowedOrigins(''));
+  assert.throws(() => parseAllowedOrigins('https://editor.example.com/path'));
+  assert.throws(() => parseAllowedOrigins('ftp://editor.example.com'));
 });
 
 test('authorizes through Django and verifies the returned document name', async () => {
